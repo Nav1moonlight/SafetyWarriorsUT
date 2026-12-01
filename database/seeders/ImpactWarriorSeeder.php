@@ -7,7 +7,7 @@ use App\Models\SafetyReport;
 use Carbon\Carbon;
 use Illuminate\Database\Seeder;
 
-class SafetyWarriorSeeder extends Seeder
+class ImpactWarriorSeeder extends Seeder
 {
     /**
      * Run the database seeds.

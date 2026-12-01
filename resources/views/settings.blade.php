@@ -78,8 +78,7 @@
                 <input type="text" name="google_sheet_id" id="google_sheet_id" 
                        value="{{ old('google_sheet_id', $googleSheetId) }}" 
                        class="w-full bg-[var(--bg)] border border-[var(--border)] px-3.5 py-2.5 font-mono text-xs text-[var(--text-primary)] focus:outline-none focus:border-[var(--accent)]" 
-                       placeholder="1q_RvGbrrhVMseMBb-I6fPDVnpX7ng-MZv9FJ1FR-UPQ" 
-                       required>
+                       placeholder="1q_RvGbrrhVMseMBb-I6fPDVnpX7ng-MZv9FJ1FR-UPQ">
                 <p class="font-mono text-[11px] text-[var(--text-secondary)] mt-1.5">
                     ID adalah kode acak di URL spreadsheet antara <code class="text-[var(--accent)]">/d/</code> dan <code class="text-[var(--accent)]">/edit</code>. Anda juga dapat langsung menempelkan seluruh URL Google Sheet.
                 </p>

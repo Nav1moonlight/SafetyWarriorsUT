@@ -51,7 +51,7 @@ class GoogleSheetSyncService
         try {
             $response = Http::timeout(8)
                 ->withHeaders([
-                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) SafetyWarrior/1.0',
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ImpactWarrior/1.0',
                 ])
                 ->get($url);
 
@@ -128,7 +128,7 @@ class GoogleSheetSyncService
         try {
             $response = Http::timeout(12)
                 ->withHeaders([
-                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) SafetyWarrior/1.0',
+                    'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) ImpactWarrior/1.0',
                 ])
                 ->get($url);
 

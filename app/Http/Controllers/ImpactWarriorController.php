@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
-class SafetyWarriorController extends Controller
+class ImpactWarriorController extends Controller
 {
     protected GoogleSheetSyncService $syncService;
 
@@ -32,9 +32,11 @@ class SafetyWarriorController extends Controller
         $sortBy = trim($request->input('sort', 'points')); // 'points' (default skor), 'name_asc', 'name_desc'
         $sortGallery = trim($request->input('sort_gallery', 'latest')); // 'latest', 'name_asc', 'dept_asc'
 
-        // Auto-sync jika data stale > 3 menit
+        $hasSheetId = !empty(trim((string) AppSetting::get('google_sheet_id', '')));
+
+        // Auto-sync jika ID Sheet tersedia dan data stale > 3 menit
         $lastSyncAt = AppSetting::get('last_sync_at');
-        if (!$lastSyncAt || Carbon::parse($lastSyncAt)->diffInMinutes($now) >= 3) {
+        if ($hasSheetId && (!$lastSyncAt || Carbon::parse($lastSyncAt)->diffInMinutes($now) >= 3)) {
             try {
                 $this->syncService->sync();
                 $lastSyncAt = AppSetting::get('last_sync_at');
@@ -54,6 +56,7 @@ class SafetyWarriorController extends Controller
 
         // Daftar semua departemen unik untuk filter
         $availableDepartments = SafetyReport::whereBetween('reported_at', [$startDate, $endDate])
+            ->when($hasSheetId, fn ($q) => $q->whereNotNull('sheet_row_id'), fn ($q) => $q->whereNull('sheet_row_id'))
             ->whereNotNull('department')
             ->where('department', '!=', '')
             ->distinct()
@@ -77,7 +80,8 @@ class SafetyWarriorController extends Controller
                 DB::raw('SUM(CASE WHEN has_csr_activity = 1 THEN 1 ELSE 0 END) as csr_count'),
                 DB::raw('SUM(CASE WHEN has_speaker_activity = 1 THEN 1 ELSE 0 END) as speaker_count')
             )
-            ->whereBetween('reported_at', [$startDate, $endDate]);
+            ->whereBetween('reported_at', [$startDate, $endDate])
+            ->when($hasSheetId, fn ($q) => $q->whereNotNull('sheet_row_id'), fn ($q) => $q->whereNull('sheet_row_id'));
 
         if (!empty($selectedDept)) {
             $lbQuery->where('department', $selectedDept);
@@ -108,6 +112,7 @@ class SafetyWarriorController extends Controller
 
         // Ambil semua laporan individual dalam periode ini untuk detail pop-up modal
         $allPeriodReports = SafetyReport::whereBetween('reported_at', [$startDate, $endDate])
+            ->when($hasSheetId, fn ($q) => $q->whereNotNull('sheet_row_id'), fn ($q) => $q->whereNull('sheet_row_id'))
             ->orderByDesc('reported_at')
             ->get();
 
@@ -139,7 +144,8 @@ class SafetyWarriorController extends Controller
         });
 
         // KPI agregasi
-        $kpiQuery = SafetyReport::whereBetween('reported_at', [$startDate, $endDate]);
+        $kpiQuery = SafetyReport::whereBetween('reported_at', [$startDate, $endDate])
+            ->when($hasSheetId, fn ($q) => $q->whereNotNull('sheet_row_id'), fn ($q) => $q->whereNull('sheet_row_id'));
         if (!empty($selectedDept)) {
             $kpiQuery->where('department', $selectedDept);
         }
@@ -164,12 +170,14 @@ class SafetyWarriorController extends Controller
                 DB::raw('SUM(points) as total_points')
             )
             ->whereBetween('reported_at', [$startDate, $endDate])
+            ->when($hasSheetId, fn ($q) => $q->whereNotNull('sheet_row_id'), fn ($q) => $q->whereNull('sheet_row_id'))
             ->groupBy('department')
             ->orderByDesc('total_points')
             ->get();
 
         // Galeri Bukti Temuan
-        $galleryQuery = SafetyReport::whereBetween('reported_at', [$startDate, $endDate]);
+        $galleryQuery = SafetyReport::whereBetween('reported_at', [$startDate, $endDate])
+            ->when($hasSheetId, fn ($q) => $q->whereNotNull('sheet_row_id'), fn ($q) => $q->whereNull('sheet_row_id'));
         if (!empty($selectedDept)) {
             $galleryQuery->where('department', $selectedDept);
         }
@@ -284,10 +292,8 @@ class SafetyWarriorController extends Controller
      */
     public function updateSettings(Request $request)
     {
-        $sheetId = trim($request->input('google_sheet_id'));
-        if (!empty($sheetId)) {
-            AppSetting::set('google_sheet_id', $sheetId);
-        }
+        $sheetId = trim((string) $request->input('google_sheet_id', ''));
+        AppSetting::set('google_sheet_id', $sheetId);
 
         // Simpan Google Form URL
         $formUrl = trim($request->input('google_form_url', ''));
@@ -325,6 +331,8 @@ class SafetyWarriorController extends Controller
         $endDate = Carbon::create($selectedYear, $selectedMonth, 24, 23, 59, 59);
         $startDate = Carbon::create($selectedYear, $selectedMonth, 1, 0, 0, 0)->subMonth()->day(25)->setTime(0, 0, 0);
 
+        $hasSheetId = !empty(trim((string) AppSetting::get('google_sheet_id', '')));
+
         // Query Akumulasi Karyawan (NRP sebagai Primary Key)
         $lbQuery = SafetyReport::select(
                 DB::raw('COALESCE(nrp, reporter_name) as employee_key'),
@@ -341,7 +349,8 @@ class SafetyWarriorController extends Controller
                 DB::raw('SUM(CASE WHEN has_csr_activity = 1 THEN 1 ELSE 0 END) as csr_count'),
                 DB::raw('SUM(CASE WHEN has_speaker_activity = 1 THEN 1 ELSE 0 END) as speaker_count')
             )
-            ->whereBetween('reported_at', [$startDate, $endDate]);
+            ->whereBetween('reported_at', [$startDate, $endDate])
+            ->when($hasSheetId, fn ($q) => $q->whereNotNull('sheet_row_id'), fn ($q) => $q->whereNull('sheet_row_id'));
 
         if (!empty($selectedDept)) {
             $lbQuery->where('department', $selectedDept);
